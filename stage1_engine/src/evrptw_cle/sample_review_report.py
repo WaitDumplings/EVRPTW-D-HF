@@ -18,20 +18,20 @@ from .dual_review import reconcile_assessments
 
 PROVIDERS = ("claude", "gpt")
 FAILURE_KINDS = {
-    "quota_or_rate_limit": "额度或速率限制",
-    "capacity": "模型容量不足",
-    "timeout": "超时",
-    "rejected_output": "输出未通过约定",
-    "other": "其他",
+    "quota_or_rate_limit": "Quota or rate limit",
+    "capacity": "Insufficient model capacity",
+    "timeout": "Timeout",
+    "rejected_output": "Output failed validation",
+    "other": "Other",
 }
 STRATA = {
-    "unknown_use": "用途未知",
-    "missing_units": "户数缺失",
-    "large_units": "大户数",
-    "large_nsi_units": "NSI大户数压力测试",
-    "extreme_units": "异常大户数",
-    "sentinel": "指定难例",
-    "co_op_city": "Co-op City指定难例",
+    "unknown_use": "Unknown building use",
+    "missing_units": "Missing unit count",
+    "large_units": "High unit count",
+    "large_nsi_units": "Stress test for high NSI unit counts",
+    "extreme_units": "Extreme unit count",
+    "sentinel": "Designated challenge case",
+    "co_op_city": "Co-op City challenge case",
 }
 
 
@@ -416,23 +416,23 @@ def _verdict(row, provider):
             rejected = json.loads(row[provider + "_failed_raw_output_json"])
             proposal = rejected.get("units", rejected.get("recommended_units"))
             if proposal is not None:
-                proposal = f"原提议{proposal}户"
+                proposal = f"original estimate of {proposal} units"
             else:
-                proposal = "原判断" + str(rejected.get("ai_inferred_use", "未确定"))
+                proposal = "original classification of " + str(rejected.get("ai_inferred_use", "undetermined"))
             kinds = list(
                 dict.fromkeys(
-                    str(item.get("kind", "未标记"))
+                    str(item.get("kind", "unlabeled"))
                     for item in rejected.get("evidence", [])
                     if isinstance(item, Mapping)
                 )
             )
-            return "；".join(
+            return " · ".join(
                 str(x)
                 for x in [
-                    "无效回答",
+                    "Invalid response",
                     proposal,
                     rejected.get("units_method"),
-                    "证据" + ",".join(kinds) if kinds else None,
+                    "evidence types " + ", ".join(kinds) if kinds else None,
                     str(row[provider + "_error"] or row[provider + "_failed_error_type"] or "")[
                         :100
                     ],
@@ -440,15 +440,15 @@ def _verdict(row, provider):
                 if x
             )
         if status == "failed" and row[provider + "_error"]:
-            return "失败；" + str(row[provider + "_error"])[:100]
+            return "Failed · " + str(row[provider + "_error"])[:100]
         return status
     if row["task"] == "residential_use":
         return row[provider + "_use"] or "unknown"
     if row["task"] == "unit_review":
         count = row[provider + "_recommended_units"]
-        label = "需复核" if row[provider + "_review_required"] else "无需复核"
-        return f"{label}；建议{count if count is not None else '未给出'}；{row[provider + '_units_scope']}"
-    return f"{row[provider + '_units'] if row[provider + '_units'] is not None else '未确定'}；{row[provider + '_units_scope']}；{row[provider + '_units_method']}"
+        label = "Review required" if row[provider + "_review_required"] else "No review required"
+        return f"{label} · recommended count {count if count is not None else 'unspecified'} · {row[provider + '_units_scope']}"
+    return f"{row[provider + '_units'] if row[provider + '_units'] is not None else 'undetermined'} · {row[provider + '_units_scope']} · {row[provider + '_units_method']}"
 
 
 def _markdown(summary, rows):
@@ -459,59 +459,59 @@ def _markdown(summary, rows):
         for name in PROVIDERS
     }
     partial = total["incomplete"] > 0
-    operational_note = "；".join(
-        f"{name}有{count}个样本因额度或速率限制尚缺有效回答"
+    operational_note = ". ".join(
+        f"Cases blocked by quota or rate limits for `{name}` ({count})"
         for name, count in blocked.items()
         if count
     )
-    partial_note = f"当前固定样本尚未全部完成（{summary['underlying_provider_status']}）。"
+    partial_note = f"The fixed sample is incomplete ({summary['underlying_provider_status']}). "
     if operational_note:
-        partial_note += operational_note + "。额度限制不表示这些建筑因数据或来源困难而无法判断。"
-    partial_note += "当前不作全11城结论。"
+        partial_note += operational_note + ". Quota limits alone tell us nothing about how difficult these buildings are to assess from the available sources. "
+    partial_note += "These partial results do not support conclusions across all 11 cities."
     lines = [
-        "# 11城Claude＋GPT抽样评审" + ("（部分完成）" if partial else ""),
+        "# Claude and GPT sample review across 11 cities" + (" (partial results)" if partial else ""),
         "",
-        "用户已暂停本轮评审（stopped_by_user）。以下仅汇报已有判断，不再调用模型。"
+        "The user paused this review (stopped_by_user). This report uses existing assessments only. No further model calls will be made."
         if summary.get("execution_status") == "stopped_by_user"
         else "",
         "",
-        partial_note if partial else "当前固定样本的双模型结果已齐全。",
+        partial_note if partial else "Both models returned valid results for the full fixed sample.",
         "",
-        f"本轮固定{total['sample_cases']}个抽样项，涉及{total['sample_locations']}个地点。"
-        f"双模型有效结果齐全{total['paired_completed']}项，"
-        f"分歧{total['disagreement_count']}项（{_percent(total['disagreement_rate'])}），"
-        f"需要人工复核{total['human_review_count']}项、{total['human_review_locations']}个地点。",
-        f"历史失败尝试{history['failed_attempts_total']}次"
-        f"（Claude {history['failed_attempts_by_provider']['claude']}次、"
-        f"GPT {history['failed_attempts_by_provider']['gpt']}次）；"
-        f"其中{history['recovered_failed_cases']}个样本随后已补齐有效双模型结果。"
-        "历史失败不会因重试成功而从记录中删除。",
-        "失败尝试分类："
-        + "、".join(
-            f"{FAILURE_KINDS[kind]}{count}次"
+        f"**Fixed sample** · Cases {total['sample_cases']} · Locations {total['sample_locations']} · "
+        f"Valid pairs {total['paired_completed']} · "
+        f"Disagreements {total['disagreement_count']} ({_percent(total['disagreement_rate'])}) · "
+        f"Cases for human review {total['human_review_count']} · Locations for human review {total['human_review_locations']}",
+        f"**Failed attempts** {history['failed_attempts_total']} "
+        f"({history['failed_attempts_by_provider']['claude']} for Claude and "
+        f"{history['failed_attempts_by_provider']['gpt']} for GPT). "
+        f"Cases with valid results from both models after a retry totaled {history['recovered_failed_cases']}. "
+        "The log retains failed attempts after successful retries.",
+        "Failed attempts by category — "
+        + ", ".join(
+            f"{FAILURE_KINDS[kind]} ({count})"
             for kind, count in history["failed_attempts_by_kind"].items()
         )
-        + "。失败尝试总数不是模型判断错误数。",
-        "失败回答可能包含字段或证据类型不符合约定的原始提议；其JSON与错误类型单独保留，"
-        "不计为有效判断、不进入一致性归并。",
+        + ". Failed attempts can include formatting or service errors regardless of the underlying assessment.",
+        "A rejected response may contain an initial estimate with invalid fields or evidence types. The report stores its JSON and error category separately "
+        "and excludes it from valid assessments and reconciliation.",
         "",
-        "分歧率＝分歧项数÷双模型有效结果齐全项数。运行失败、缺少回答或无效输出单列，"
-        "不计作分歧；双方都无法判断的结果计作未解决。双方一致但均认为需复核的记录仍进入人工队列，"
-        "因此人工复核数不等于分歧数。",
+        "The disagreement rate divides the number of disagreements by the number of cases with two valid responses. "
+        "Execution failures, missing replies and invalid outputs are counted separately. Cases where neither model can decide remain unresolved. "
+        "Even when the models agree, a case goes to human review if both request it. Review and disagreement counts can therefore differ.",
         "",
-        "这是对固定分层样本的描述，极端值和指定难例为定向选择；合并比例不能外推为11城总体错误率、"
-        "住宅比例或全量人工工作量。模型一致也不表示人工核实或户数真值。",
-        "户数补全另记录连续差异：relative_count_difference＝|Claude−GPT|÷两者均值；"
-        "interval_overlap表示双方闭区间是否相交。缺少数值或区间时留空，"
-        "这两项只作描述，不改变一致性或作用范围的判定。",
+        "These figures describe a fixed, stratified sample that deliberately includes outliers and challenge cases. Pooled rates cannot estimate the population error rate, "
+        "residential share or total review workload across the 11 cities. Model agreement does not establish a verified use or a true unit count.",
+        "For imputed unit counts, `relative_count_difference` equals the absolute difference between the Claude and GPT estimates divided by their mean. "
+        "`interval_overlap` indicates whether their closed intervals intersect. Missing values or intervals leave the corresponding measure blank. "
+        "Both measures are descriptive and leave agreement and scope decisions unchanged.",
         "",
-        "## 各模型已有判断",
+        "## Results by model",
         "",
-        "下表分别统计每个模型已通过输出约定的回答，不要求另一个模型已完成。"
-        "R/N/M/U分别代表住宅、非住宅、混合和未知；户数给出值仍保留building/complex范围与来源，"
-        "不代表独立核实。缺少回答不计为未知用途。",
+        "The table counts each model's valid responses independently, even when the other model has yet to respond. "
+        "R/N/M/U stand for residential, nonresidential, mixed and unknown use. Reported counts retain their source and building or complex scope and still require independent verification. "
+        "Missing replies are excluded from unknown use.",
         "",
-        "| 模型 | 选定项 | 有效回答 | 用途R/N/M/U | 补全给数/未定 | 户数复核需/不需 | 当前失败 |",
+        "| Model | Selected | Valid responses | Use R/N/M/U | Imputed / undetermined | Unit review yes / no | Current failures |",
         "|---|---:|---:|---|---|---|---:|",
     ]
     for item in summary["by_provider"]:
@@ -537,13 +537,13 @@ def _markdown(summary, rows):
     lines.extend(
         [
             "",
-            "各模型按城市和样本类别的完整统计分别见[city_provider_summary.csv](city_provider_summary.csv)"
-            "和[stratum_provider_summary.csv](stratum_provider_summary.csv)；"
-            "[provider_summary.csv](provider_summary.csv)同时列出补全方法、户数范围及最终失败原因。",
+            "See [city_provider_summary.csv](city_provider_summary.csv) for results by model and city "
+            "and [stratum_provider_summary.csv](stratum_provider_summary.csv) for results by model and stratum. "
+            "[provider_summary.csv](provider_summary.csv) also lists imputation methods, unit count scope and final failure reasons.",
             "",
-            "## 按城市",
+            "## Results by city",
             "",
-            "| 城市 | 抽样项 | 双模型齐全 | 分歧 | 分歧率 | 人工复核 | 未解决 | 未完成 |",
+            "| City | Cases | Valid pairs | Disagreements | Disagreement rate | Human review | Unresolved | Incomplete |",
             "|---|---:|---:|---:|---:|---:|---:|---:|",
         ]
     )
@@ -568,9 +568,9 @@ def _markdown(summary, rows):
     lines.extend(
         [
             "",
-            "## 按样本类别",
+            "## Results by stratum",
             "",
-            "| 类别 | 抽样项 | 双模型齐全 | 分歧 | 分歧率 | 人工复核 | 未解决 | 未完成 |",
+            "| Stratum | Cases | Valid pairs | Disagreements | Disagreement rate | Human review | Unresolved | Incomplete |",
             "|---|---:|---:|---:|---:|---:|---:|---:|",
         ]
     )
@@ -595,15 +595,15 @@ def _markdown(summary, rows):
     lines.extend(
         [
             "",
-            f"户数复核有效配对{total['unit_review_paired']}项，"
-            f"`review_required`决策分歧{total['review_decision_disagreement_count']}项"
-            f"（{_percent(total['review_decision_disagreement_rate'])}，分母仅为有效unit_review配对）。"
-            "大户数组的严格分歧还包括户数或作用范围冲突；双方都要求复核、"
-            "但分别判断为complex和unresolved时，严格分歧计1，复核决策分歧计0。",
+            f"Valid pairs for unit count review totaled {total['unit_review_paired']}. "
+            f"Disagreements on `review_required` totaled {total['review_decision_disagreement_count']} "
+            f"(rate among valid `unit_review` pairs, {_percent(total['review_decision_disagreement_rate'])}). "
+            "For high unit counts, strict disagreement also covers conflicting counts or scopes. If both models request review "
+            "but one selects `complex` and the other `unresolved`, the case contributes 1 to strict disagreement and 0 to review decision disagreement.",
             "",
-            "## 逐条结论",
+            "## Case assessments",
             "",
-            "| 样本 | 城市 | 类别 | Claude | GPT | 归并 | 人工复核 |",
+            "| Case | City | Stratum | Claude | GPT | Reconciliation | Human review |",
             "|---|---|---|---|---|---|---|",
         ]
     )
@@ -619,7 +619,7 @@ def _markdown(summary, rows):
                     _verdict(row, "claude"),
                     _verdict(row, "gpt"),
                     row["reconciliation_status"],
-                    "是" if row["needs_human_review"] else "否",
+                    "Yes" if row["needs_human_review"] else "No",
                 ]
             )
             + " |"
@@ -627,12 +627,12 @@ def _markdown(summary, rows):
     lines.extend(
         [
             "",
-            "全部判断理由、原始户数、证据、模型和请求路径见[cases.csv](cases.csv)。"
-            "[human_review.csv](human_review.csv)列出已确定需人工复核的记录；"
-            "[unresolved_cases.csv](unresolved_cases.csv)列出双方未解决或尚缺有效结果的记录。"
-            "[city_stratum_summary.csv](city_stratum_summary.csv)给出每城每类统计。"
-            "[failed_attempts.csv](failed_attempts.csv)保留全部失败尝试及原始记录路径，"
-            "与最终是否成功分别报告。",
+            "[cases.csv](cases.csv) contains the reasoning, original unit counts, evidence, model names and request paths. "
+            "[human_review.csv](human_review.csv) lists cases flagged for human review. "
+            "[unresolved_cases.csv](unresolved_cases.csv) covers cases neither model resolved and cases missing a valid response. "
+            "[city_stratum_summary.csv](city_stratum_summary.csv) breaks down each city by stratum. "
+            "[failed_attempts.csv](failed_attempts.csv) preserves every failed attempt and the path to its original record, "
+            "regardless of the final outcome.",
             "",
         ]
     )
@@ -744,7 +744,7 @@ def summarize(cases, results, output_dir, *, execution_status=None):
         for item in reconciliations:
             stream.write(_json(item) + "\n")
     (target / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
-    (target / "REPORT.zh-CN.md").write_text(_markdown(summary, rows))
+    (target / "REPORT.md").write_text(_markdown(summary, rows))
     return summary
 
 

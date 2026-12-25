@@ -1,6 +1,6 @@
 # Stage 1 inputs
 
-Initialize a project with `evrptw-cle stage1 init <directory>`, edit `stage1.json`, then run `evrptw-cle stage1 plan <config>`. Relative paths resolve against the configuration file. The [run guide](stage1/SERVER_IMPLEMENTATION.zh-CN.md) gives a complete example.
+Initialize a project with `evrptw-cle stage1 init <directory>`, edit `stage1.json`, then run `evrptw-cle stage1 plan <config>`. Relative paths resolve against the configuration file. The [run guide](stage1/SERVER_IMPLEMENTATION.md) gives a complete example.
 
 ## Project configuration
 

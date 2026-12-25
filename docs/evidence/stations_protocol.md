@@ -1,26 +1,26 @@
-# 开发城市充电站预算配对比较
+# Paired comparison of charging station budgets in development cities
 
-使用 Philadelphia、Fort Worth、Chicago 的本地冻结 r1 输入。远端客户和预算都在读取选站结果前定义。四档沿用同一城市的三个仓库，仓库来自不同 Census block group。先保留四档均有足够独立种子的 r1 仓库，取最靠近这些仓库平均坐标的一个，再依次取距已选仓库最近距离最大的两个。每仓库和规模按原始 draw 顺序取前几份成功客户足迹。Cus100 取三份，其余三档各取两份。对每份足迹从所属城市的全站池运行一次贪心选站，按同一顺序截取不同预算。
+The comparison used frozen local r1 inputs for Philadelphia, Fort Worth and Chicago. Remote customers and budgets were defined before reviewing station selections. All four sizes used the same three depots in each city, each from a different Census block group. First, retain r1 depots with enough independent seeds at all four sizes. Choose the depot closest to the mean coordinates of eligible depots. Then choose two more in succession, each maximizing its minimum distance to the selected depots. For each depot and size, take the first successful customer footprints in the original draw order. Use three for Cus100 and two for each larger size. Run greedy station selection once per footprint from the entire city pool. Evaluate each budget using a prefix of that same ordering.
 
-| 客户数 | 每城足迹数 | 配对站数 | 试验前暂定预算 |
+| Customers | Footprints per city | Paired station budgets | Provisional budget before testing |
 |---:|---:|---|---:|
-| 100 | 9 | 5、10、20 | 5 |
-| 500 | 6 | 20、30、40 | 30 |
-| 1000 | 6 | 20、30、40 | 30 |
-| 2000 | 6 | 40、50、60 | 50 |
+| 100 | 9 | 5, 10, 20 | 5 |
+| 500 | 6 | 20, 30, 40 | 30 |
+| 1000 | 6 | 20, 30, 40 | 30 |
+| 2000 | 6 | 40, 50, 60 | 50 |
 
-客户足迹取自已存档的开发城市抽样。该批足迹用历史道路上的 tract 准入产生，每份客户清单以 r1 的住宅轮廓和道路接入重新绑定。接入失败地点从原 tract 的正户数住宅按条件 Bernoulli 补齐，逐例保存替换数和最终地点 ID。每份足迹内的三个预算共享全部客户、depot、物理候选站和工作日道路成本。本次比较评价选站，不含订单时间窗、全天路线或神经模型训练。
+Archived development-city samples supplied the customer footprints. The original tract eligibility rules used an earlier road network. Each customer list was linked again using r1 residential footprints and road access. Where linkage failed, conditional Bernoulli sampling filled the shortfall from positive-unit residential buildings in the original tract. Each instance records the replacement count and final location IDs. All three budgets for a footprint share the customers, depot, physical candidate stations and weekday road costs. The comparison evaluates station selection alone. It excludes order windows, full-day routes and neural model training.
 
-## 计量
+## Metrics
 
-- 以 depot 和所有客户为顶点，双向最短道路距离的算术平均为边权建最小生成树。每条树边两个方向分别计分。一个方向的联合成本等于绕行公里数与绕行行驶时间加补电时间两项全池极差归一化值的均值。补电量取该方向起点到站的耗电量，使用站点有效功率。
-- 远端定义为每例按 depot 出发有向道路公里数最远的 10% 客户。统计从这些客户出发的有向树边。全池最佳保留率按联合成本比较，允许同分替代。另对每名客户到最近的非树邻居测留出边覆盖率，同时对仍使用原选择顺序的固定补 20 kWh 情形重算全树覆盖率。
-- 每例先算保留率，再在实例间等权平均。另给出有遗漏的足迹数、方向数及受影响远端客户数。Cus100 漏选方向同时记录全池最优站、预算内最优站、额外道路公里和额外行驶加补电分钟。两个分量均为有符号差值，以保留更近但更慢等取舍。
-- 全池联合成本是选站层面的参照。与全池一致的方向可能在实际路线中不充电，某条方向存在差值也不能推出整条路线会变差。
+- Build a minimum spanning tree on the depot and all customers. Weight each edge by the arithmetic mean of the shortest road distances in both directions. Score each direction separately. The combined cost averages two components after min-max normalization over the full station pool. The components are detour distance in kilometers and extra driving time plus charging time. Estimate the energy to replenish from consumption between the origin of the directed edge and the station, using that station's effective power.
+- Define remote customers as the farthest 10% in each instance by directed road distance from the depot. Evaluate directed tree edges leaving those customers. Measure how often the selected stations retain the full pool's minimum combined cost, allowing ties. For a holdout check, evaluate the edge from each customer to its nearest non-tree neighbor. Also recompute coverage over the full tree for a fixed 20 kWh charge with the original station order.
+- Compute retention within each instance and average instances equally. Report the number of footprints with misses, missed directions and affected remote customers. For missed Cus100 directions, record the best stations in the full and budgeted pools, extra road kilometers and extra minutes of driving plus charging. Use signed differences for both components to preserve trade-offs such as a shorter but slower detour.
+- The full-pool score is a station selection reference. A route may use no charging on a direction that matches this score. A gap for one direction alone cannot establish a worse complete route.
 
-## 复算
+## Reproduction
 
-使用解包的 Stage 1 r1 代码及各城的 roads、speeds、depots、charging、customer_inputs/geometry。在本仓库用 maojie Python 环境运行下列命令。输出中每个城市的 plan 列出预选 depot、BG、draw 和 seed，逐例 JSON 包含最终客户 ID、选站顺序和逐预算结果。每份足迹独立落盘。已有同一预选清单的输出会被复用，独立复算时指定新的输出目录。
+Use the unpacked Stage 1 r1 code and each city's roads, speeds, depots, charging and customer_inputs/geometry components. The commands below ran in the original analysis workspace using the maojie Python environment. The plan for each city lists the preselected depots, block groups (BG), draws and seeds. Each instance JSON contains final customer IDs, station order and results by budget. Footprints are saved independently. An existing output with the same selection list is reused. Choose a new output directory for an independent run.
 
 ```sh
 python analysis/charging_budget_multicity/run.py "$R1_ROOT" philadelphia --scratch "$LOCAL_SCRATCH"
@@ -30,8 +30,8 @@ python analysis/charging_budget_multicity/summarize.py
 python analysis/charging_budget_multicity/plot.py
 ```
 
-此次本地运行按需恢复了三个城市的 r1 组件，核对了道路源文件的 SHA-256、可用仓库数和可用物理站数。二进制表采用本地重建版本。input_index.json 同时保留本地组件与原回执的摘要。临时目录中的部分 GraphML 文件在完成计算后做了无损 gzip 压缩，从临时目录重新绑定新端点时应先解压。工作日最短路矩阵按来源行计算并逐例抽行对照原生路由器。此前 Dallas 四档的选站顺序和四项覆盖指标已逐项复现。
+The local run restored the required r1 components for all three cities, checked the SHA-256 digests of road source files and verified the available depot and physical station counts. It used locally rebuilt binary tables. The input_index.json file retains digests for local components and the original receipts. Some temporary GraphML files were losslessly compressed with gzip after computation. Decompress them before linking new endpoints from that directory. Weekday shortest-path matrices were computed by source row and checked against the native router on sampled rows in each instance. An earlier check reproduced the station order and all four coverage metrics for all four Dallas sizes.
 
-## 多片区 Cus100 补充对照
+## Additional Cus100 comparison for disconnected areas
 
-主样本的 27 份 Cus100 全部只有一个地理连通片区。在三城原有的 720 份 Cus100 足迹中，选出全部 K_geo 大于 1 的足迹，逐一检查原 depot 是否仍在 r1 可用仓库表中。25 份中有 23 份可绑定，另两份保留在 disconnected/eligibility.csv。对这 23 份采用完全相同的客户接路、站点选择和比较指标。它们单独报告，用来检验相互分离的片区，不计入主样本平均。复算时为 run.py 和 summarize.py 增加 --disconnected。
+All 27 Cus100 footprints in the main sample had one geographically connected component. Among 720 archived Cus100 footprints in the three cities, select every footprint with K_geo greater than 1 and check whether its original depot remains eligible in r1. Of 25 such footprints, 23 could be linked. The other two remain in disconnected/eligibility.csv. Apply the same customer road linkage, station selection and metrics to those 23 cases. Report them separately to test spatially disconnected areas and exclude them from the main sample mean. Add --disconnected to run.py and summarize.py to reproduce this comparison.

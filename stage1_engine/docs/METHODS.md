@@ -1,6 +1,6 @@
 # Stage 1 methods
 
-Stage 1 constructs a persistent City Logistics Environment in five layers. The [full specification](STAGE1_SPEC.zh-CN.md) gives equations, source vintages and implementation details; the [run guide](stage1/SERVER_IMPLEMENTATION.zh-CN.md) provides the executable workflow.
+Stage 1 constructs a persistent City Logistics Environment in five layers. The [full specification](STAGE1_SPEC.md) gives equations, source vintages and implementation details; the [run guide](stage1/SERVER_IMPLEMENTATION.md) provides the executable workflow.
 
 ## 1. Roads
 
@@ -24,7 +24,7 @@ Clear original matches form the reference pool. A 2 km spatial-block split keeps
 
 For each city/type/available-height branch, geographic reference pairs fit RMS scales for one radial location difference, log-area difference and the independent log-height/level difference. Each available group has equal mean squared contribution on that fitting pair sample. Eight neighbors in the resulting metric produce a distance-weighted median of log units. Calibration chooses joint similarity/dispersion limits retaining the configured share of held-out references; the default is 95% reference support. A loose polygon-area/floor proxy screens implausible unit counts. Multi-unit assignments require an assessed and passing scale screen; source-supported single-unit buildings retain the configured exception. Unassessed multi-unit candidates retain a reason and stay in the denominator.
 
-The output records `units_source=nsi|neighbor|unresolved`, the selected source ID, `units_method`, original and final values, independent/estimated height provenance, and support/scale diagnostics. See [customer algorithm](stage1/CUSTOMER_METHOD.zh-CN.md) and [current 11-city statistics](stage1/STATISTICS.zh-CN.md).
+The output records `units_source=nsi|neighbor|unresolved`, the selected source ID, `units_method`, original and final values, independent/estimated height provenance, and support/scale diagnostics. See [customer algorithm](stage1/CUSTOMER_METHOD.md) and [current 11-city statistics](stage1/STATISTICS.md).
 
 ## 4. Depots
 
@@ -34,7 +34,7 @@ OSM logistics and warehouse evidence identifies facility candidates. Dispatch/ca
 
 AFDC supplies public operating stations, native coordinate precision and device configurations from the archived 2026-10-26/27 responses. GPS/Point coordinates qualify independently; address-level records use the archived Census address response as auxiliary consistency evidence. Same-coordinate, same-complete-address records share a location; conflicts retain their status and members.
 
-Compatible configurations remain separate. A named reference van uses AC J1772 and DC CCS1 with 11/100 kW input caps. Valid reported powers precede mode-specific national port-weighted median fills, and one reference configuration is selected per location without summing ports. Native power, assigned power and vehicle-capped power remain distinct. Directed access uses the common road context. Details and exact acquisition times appear in the [facility specification](stage1/DEPOT_CHARGING.zh-CN.md).
+Compatible configurations remain separate. A named reference van uses AC J1772 and DC CCS1 with 11/100 kW input caps. Valid reported powers precede mode-specific national port-weighted median fills, and one reference configuration is selected per location without summing ports. Native power, assigned power and vehicle-capped power remain distinct. Directed access uses the common road context. Details and exact acquisition times appear in the [facility specification](stage1/DEPOT_CHARGING.md).
 
 ## CLE and downstream use
 

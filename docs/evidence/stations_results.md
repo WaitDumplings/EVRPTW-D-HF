@@ -1,53 +1,53 @@
-# 三城充电站预算对照
+# Charging station budgets in three cities
 
-首发 Cus100、Cus500、Cus1000、Cus2000 的外部站预算已定为 10、30、40、50 座，depot 单列。Cus100 保留 5 座作为轻量对照。以起点到站耗电估计补电量时，10 座在常规与多片区两组中都保留了全部远端方向的全池最佳分数。两个城市的多片区足迹在 5 座时出现超过 10 分钟的插站时间差。
+The initial release uses 10, 30, 40 and 50 external stations for Cus100, Cus500, Cus1000 and Cus2000, respectively. The depot is counted separately. Cus100 retains a 5-station option for a smaller comparison. When recharge energy equals the energy consumed from the origin to the station, 10 stations preserved the full pool's best score in every remote direction for both the main and disconnected samples. In two cities, the 5-station option added more than 10 minutes to some detours in disconnected areas.
 
-主样本在本地比较 81 份住宅配送足迹，另对 23 份多片区 Cus100 作尾部检验。Philadelphia、Fort Worth、Chicago 各取 3 个不同 BG 的 depot。每个 depot 的 Cus100 取 3 个独立 seed，其他规模各取 2 个。每份足迹固定客户和全城合格站池，比较同一选站顺序的不同前缀。Dallas 的早期单例单列在原分析中。三个新城市的候选站分别为 148、95、273 座。
+The local comparison covered 81 residential delivery footprints in the main sample and 23 disconnected Cus100 footprints in a separate tail check. Philadelphia, Fort Worth and Chicago each contributed 3 depots from different block groups (BG). Each depot used 3 independent seeds for Cus100 and 2 for every other size. Each footprint kept customers and the full eligible city station pool fixed while comparing prefixes of a single station order. The original analysis reports the earlier Dallas case separately. The three new cities had 148, 95 and 273 candidate stations, respectively.
 
-## Cus100 的远端客户
+## Remote customers in Cus100
 
-按 depot 出发的有向道路距离取每例最远的 10 个客户。逐一比较从这些客户出发的有向生成树边，看所留站点能否达到全站池的最低联合成本。表中百分比为每份足迹先计保留率，再对足迹等权平均。
+In each instance, select the 10 farthest customers by directed road distance from the depot. For every directed spanning tree edge leaving these customers, check whether the retained stations match the full pool's minimum combined cost. Percentages average the retention rates of individual footprints with equal weight.
 
-| 城市 | 5 座 | 10 座 | 20 座 | 5 座有遗漏的足迹 | 5 座遗漏方向数／远端方向数 | 最大额外公里 | 最大额外分钟 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| City | 5 stations | 10 stations | 20 stations | Footprints with misses at 5 | Missed / remote directions at 5 | Max extra km | Max extra minutes |
+|---|---:|---:|---:|---:|---:|---:|---:|
 | Philadelphia | 88.9% | 100.0% | 100.0% | 1/9 | 19/157 | 0.061 | 0.66 |
 | Fort Worth | 98.8% | 100.0% | 100.0% | 1/9 | 2/163 | 0.074 | 0.48 |
 | Chicago | 100.0% | 100.0% | 100.0% | 0/9 | 0/169 | 0.000 | 0.00 |
-| 合计 | 95.9% | 100.0% | 100.0% | 2/27 | 21/489 | 0.074 | 0.66 |
+| Total | 95.9% | 100.0% | 100.0% | 2/27 | 21/489 | 0.074 | 0.66 |
 
-五座的差距集中在两份足迹。费城 draw 84 的 19 个方向都换了最佳站，最大额外绕行约 61 米，最大额外时间约 40 秒。Fort Worth draw 227 有 2 个方向换站，最大额外绕行约 74 米，最大额外时间约 29 秒。共涉及 270 个远端客户名额中的 12 个。十座收回了这两份的全部差距。
+Only two footprints showed gaps with five stations. In Philadelphia draw 84, the best station changed for 19 directions, adding up to about 61 meters or 40 seconds. In Fort Worth draw 227, it changed for 2 directions, adding up to about 74 meters or 29 seconds. The gaps affected 12 of 270 remote customer slots. Ten stations closed all gaps in both footprints.
 
-每位客户另取最近的非树邻居作独立检查。27 份 Cus100 的远端非树方向在 5、10、20 座下分别保留 96.3%、100%、100% 的全池最优分数。若看全部客户的非树方向，相应值为 97.0%、99.5%、100%。
+An independent check used each customer's nearest non-tree neighbor. Across 27 Cus100 footprints, remote non-tree directions retained the full pool's best score 96.3%, 100% and 100% of the time at 5, 10 and 20 stations. Across all customers, the corresponding rates were 97.0%, 99.5% and 100%.
 
-## 多片区 Cus100 的尾部检验
+## Tail check for disconnected Cus100 footprints
 
-主样本的 27 份 Cus100 均只有一个连通片区。三城既有的 720 份 Cus100 中，25 份有两个或以上互不连通的 tract 片区，其中 23 份的原 depot 仍可绑定到 r1。另两份的城市、draw 和 depot 记录于筛查表。本组按片区数筛出，发生率单列。
+All 27 main Cus100 footprints had a single connected component. Of the 720 archived Cus100 footprints from the three cities, 25 had two or more disconnected tract components. The original depot could still be linked to r1 for 23 of these. The screening table lists the city, draw and depot for the other two. This sample was selected by component count and its frequencies are reported separately.
 
-| 城市 | 足迹数 | 5 座遗漏方向／远端方向 | 10 座遗漏 | 20 座遗漏 | 5 座最大额外公里 | 5 座最大额外分钟 |
+| City | Footprints | Missed / remote directions at 5 | Misses at 10 | Misses at 20 | Max extra km at 5 | Max extra minutes at 5 |
 |---|---:|---:|---:|---:|---:|---:|
 | Philadelphia | 16 | 2/288 | 0 | 0 | 1.041 | 11.65 |
 | Fort Worth | 2 | 3/38 | 0 | 0 | 0.389 | 10.97 |
 | Chicago | 5 | 0/89 | 0 | 0 | 0.000 | 0.00 |
-| 合计 | 23 | 5/415 | 0 | 0 | 1.041 | 11.65 |
+| Total | 23 | 5/415 | 0 | 0 | 1.041 | 11.65 |
 
-费城 draw 50 有两个片区、六个 tract。两名远端客户距 depot 约 18 公里。前五座内的联合最佳站为 8.64 kW，全池最佳为 90 kW，两条方向各增加约 1.04 公里，行驶加补电增加 11.39 和 11.65 分钟。Fort Worth draw 101 也有两个片区。前五座内的最佳站为 5.85 kW，全池最佳为 9.9 kW，最大的时间差为 10.97 分钟。保留前十座后，这两份足迹的远端差距均消失。
+Philadelphia draw 50 spanned two components and six tracts. Two remote customers were about 18 km from the depot. The station with the best combined score among the first five offered 8.64 kW, compared with 90 kW for the best in the full pool. The two directed edges each added about 1.04 km and incurred 11.39 and 11.65 extra minutes of driving plus charging. Fort Worth draw 101 also had two components. Its best station among the first five offered 5.85 kW, compared with 9.9 kW in the full pool. The largest time gap was 10.97 minutes. Keeping ten stations eliminated the remote gaps in both footprints.
 
-10 座在常规样本的 489 个远端树方向、多片区样本的 415 个远端树方向以及两组共 500 个远端非树近邻方向均达到全池最低联合成本。20 座进一步改善部分普通客户方向。将预算从 5 增至 10 时，含 depot 的 Cus100 输入从 106 个节点增至 111 个。
+Ten stations matched the full pool's minimum combined cost on 489 remote tree directions in the main sample, 415 in the disconnected sample and 500 remote non-tree nearest-neighbor directions across the two samples. Twenty stations improved some directions for other customers. Raising the budget from 5 to 10 increased the Cus100 input from 106 to 111 nodes including the depot.
 
-## 固定补 20 kWh 的对照
+## Sensitivity to a fixed 20 kWh charge
 
-固定相同客户与选站顺序，重新按补 20 kWh 评价所有站。主样本中 5、10、20 座的远端保留率为 52.8%、60.2%、63.9%。费城 draw 65 的一条远端方向在 20 座中选到的最佳站有效功率为 5.85 kW，全池最佳站为 90 kW。选择前者可少走约 7.15 公里，但行驶加补电时间增加约 182.56 分钟。多片区组在三个预算下的远端保留率分别为 51.9%、60.4%、60.4%。这些时间差按指定补电量计算。
+With customers and station order held fixed, reevaluate each station assuming a 20 kWh charge. In the main sample, remote retention was 52.8%, 60.2% and 63.9% for budgets of 5, 10 and 20 stations. On one remote direction in Philadelphia draw 65, the best of 20 stations offered 5.85 kW and the best in the full pool offered 90 kW. Using the former saved about 7.15 km but added about 182.56 minutes of driving plus charging. In the disconnected sample, remote retention was 51.9%, 60.4% and 60.4%. These time differences assume the specified charge amount.
 
-## 三个较大规模
+## Three larger sizes
 
-每个规模 18 份足迹。每格依次给出全部树边、远端树边、全部非树近邻方向的平均保留率，粗体为首发预算。
+Each size has 18 footprints. Each cell lists mean retention for all tree edges, remote tree edges and all non-tree nearest-neighbor directions, in that order. Bold counts mark the initial release budgets.
 
-| 规模 | 较小预算 | 中间预算 | 较大预算 |
+| Size | Smaller budget | Middle budget | Larger budget |
 |---|---|---|---|
-| Cus500 | 20 座，98.928% / 96.719% / 98.967% | **30 座**，99.878% / 99.885% / 99.878% | 40 座，100.000% / 100.000% / 99.989% |
-| Cus1000 | 20 座，99.581% / 100.000% / 99.644% | 30 座，99.997% / 100.000% / 99.994% | **40 座**，100.000% / 100.000% / 100.000% |
-| Cus2000 | 40 座，99.536% / 99.485% / 99.550% | **50 座**，99.908% / 99.861% / 99.925% | 60 座，100.000% / 100.000% / 100.000% |
+| Cus500 | 20 stations, 98.928% / 96.719% / 98.967% | **30 stations**, 99.878% / 99.885% / 99.878% | 40 stations, 100.000% / 100.000% / 99.989% |
+| Cus1000 | 20 stations, 99.581% / 100.000% / 99.644% | 30 stations, 99.997% / 100.000% / 99.994% | **40 stations**, 100.000% / 100.000% / 100.000% |
+| Cus2000 | 40 stations, 99.536% / 99.485% / 99.550% | **50 stations**, 99.908% / 99.861% / 99.925% | 60 stations, 100.000% / 100.000% / 100.000% |
 
-## 证据范围
+## Scope of the evidence
 
-仓库按地理分散程度选取。归档足迹沿用此前的 tract 准入，客户与站点按当前 r1 建筑轮廓和有向道路重新接路，客户有变动时在原 tract 内补足。统计反映工作日站点插入选择的差距。全天路线的实际充电、解成本和神经模型训练耗时均未在本轮测量。
+Depots were chosen for geographic dispersion. Archived footprints kept the earlier tract eligibility rules. Customers and stations were linked again using current r1 building footprints and directed roads. Replacement customers came from the original tract. The statistics measure differences in weekday station insertion choices. The comparison did not measure actual charging on full-day routes, solution costs or neural training time.

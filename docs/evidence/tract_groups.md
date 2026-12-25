@@ -1,27 +1,27 @@
-# 连续客户规模的 K 条件计数候选
+# Modeling the tract group count K across customer counts
 
-状态更新：该规则已由用户于2026-11-05选入方法定稿v1。下文保留分析时的结果与来源；分析入口和参数演示不等于生产接入已完成。
+**Status update.** On 2026-11-05 the project selected this rule for method v1. The analysis below preserves the original results and sources. The analysis script and parameter example alone do not establish production integration.
 
-本轮仅在现有 Amazon 站日统计上拟合，不生成实例、不修改生成器、不运行服务器。候选用于支持 Cus300 等任意输入 N，尚未作为最终生成规则采用。
+The original study fitted the candidate to existing Amazon station-day statistics. It generated no instances, left the generator unchanged and used no servers. The candidate was designed to accept arbitrary N, including Cus300. At the time of the analysis, it was still under consideration.
 
-## 模型与来源
+## Model and sources
 
-K=1+Y，Y~Poisson(λ(N))，λ(N)=log(1+exp(a+b·ln(N/100)))。使用自然对数。softplus 使 λ 在有限 N 上严格为正，避免原硬阈值将留出城市的已观测多组情形赋予零概率。K 由 Poisson 抽样后加1，不对均值 round。
+K = 1 + Y, where Y ~ Poisson(λ(N)) and λ(N) = log(1 + exp(a + b·ln(N/100))). All logarithms are natural. Softplus keeps λ strictly positive for finite N, avoiding zero probability for multiple groups observed in a held-out city under the earlier hard threshold. Draw from the Poisson distribution and add 1 without rounding the mean.
 
-完整 521 个站日中，实际 N∈[100,2000] 的354日参与拟合，站日等权。来源为上级目录 `all_station_day_tract_groups.csv`，SHA-256 `5b4b3a097123d821cadd0d5a0c38e935caa3c7d6ad5ac663c915d251704192ae`。发布的拟合系数见[客户配置](../../config/customer_profile.json)。
+Of 521 station-days, the 354 with observed N ∈ [100,2000] entered the fit with equal weight. The source was `all_station_day_tract_groups.csv` in the parent directory of the original analysis, SHA-256 `5b4b3a097123d821cadd0d5a0c38e935caa3c7d6ad5ac663c915d251704192ae`. The [customer profile](../../config/customer_profile.json) contains the released coefficients.
 
-拟合得到 a=-3.213676259806、b=3.100844600501。这里自变量是 ln(N/100)；改写为 ln(N) 时截距变为 -17.493593365415，斜率仍为 3.100844600501。
+The fit gives a = -3.213676259806 and b = 3.100844600501 for predictor ln(N/100). With ln(N) as the predictor, the intercept becomes -17.493593365415 and the slope remains 3.100844600501.
 
-## 与已有硬阈值模型比较
+## Comparison with the hard-threshold model
 
-| 模型 | 参数数 | 训练平均NLL | 五城留一 pooled平均NLL | 留出零概率观测 |
+| Model | Parameters | Mean training NLL | Pooled mean NLL across five city holdouts | Zero-probability observations in holdout |
 |---|---:|---:|---:|---:|
-| 原重估硬阈值Poisson | 2 | 1.719714 | +∞ | 1 |
+| Refit hard-threshold Poisson | 2 | 1.719714 | +∞ | 1 |
 | softplus Poisson | 2 | 1.688315 | 1.704395 | 0 |
 
-原对照直接读取已保存的 `shifted_poisson_review.json`，绑定相同源表，不重新挑选样本。原模型留出LA时有一条N=159、K=2的观测被赋零概率，所以总体留出NLL为无穷，不能丢弃该条再平均。
+The comparison reads the saved `shifted_poisson_review.json` for the same source table and cohort. With LA held out, the original model assigned zero probability to one observation with N = 159 and K = 2. Its overall held-out NLL is therefore infinite. That observation remains in the average.
 
-| 留出都市圈 | 日数 | softplus平均NLL |
+| Held-out metro area | Days | Mean softplus NLL |
 |---|---:|---:|
 | Austin | 29 | 1.864022 |
 | Boston | 50 | 1.512088 |
@@ -29,24 +29,24 @@ K=1+Y，Y~Poisson(λ(N))，λ(N)=log(1+exp(a+b·ln(N/100)))。使用自然对数
 | Los Angeles | 109 | 1.812629 |
 | Seattle | 77 | 1.578225 |
 
-## 输入 N 后的整数分布
+## Integer distribution conditional on N
 
-| N | λ | E[K] | P25／P50／P75 |
+| N | λ | E[K] | P25/P50/P75 |
 |---|---:|---:|---|
-| 100 | 0.039421 | 1.039421 | 1／1／1 |
-| 200 | 0.296362 | 1.296362 | 1／1／2 |
-| 300 | 0.794269 | 1.794269 | 1／2／2 |
-| 500 | 1.933222 | 2.933222 | 2／3／4 |
-| 1000 | 3.945807 | 4.945807 | 4／5／6 |
-| 1500 | 5.189159 | 6.189159 | 5／6／8 |
-| 2000 | 6.077920 | 7.077920 | 5／7／9 |
+| 100 | 0.039421 | 1.039421 | 1/1/1 |
+| 200 | 0.296362 | 1.296362 | 1/1/2 |
+| 300 | 0.794269 | 1.794269 | 1/2/2 |
+| 500 | 1.933222 | 2.933222 | 2/3/4 |
+| 1000 | 3.945807 | 4.945807 | 4/5/6 |
+| 1500 | 5.189159 | 6.189159 | 5/6/8 |
+| 2000 | 6.077920 | 7.077920 | 5/7/9 |
 
-Cus300的240–360自然规模带已有27个站日，K频次为1:7、2:16、3:3、4:1，均值1.925926。它是一个N带，不是所有样本都恰好N=300；不能把带内均值与恰好N=300预测混称同口径。
+The natural size band 240–360 around Cus300 contains 27 station-days. K values of 1, 2, 3 and 4 occur 7, 16, 3 and 1 times, respectively, with a mean of 1.925926. The band covers a range of N. Its mean and the prediction at exactly N = 300 describe different quantities.
 
-## 使用范围
+## Scope
 
-这项两参数修改保留统一N→整数K的接口，去掉硬零区间，并在本次留城比较中得到有限预测似然。它仍保留Poisson均值—方差约束：Var(K)=E[K]−1，不能宣称已经复现Cus500等规模的集中程度。Poisson定义可参阅[R官方文档](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/Poisson.html)。
+The two-parameter change retains a common mapping from N to integer K, removes the hard zero region and gives finite predictive log losses in this city holdout comparison. It retains the Poisson mean-variance constraint Var(K) = E[K] − 1. The comparison does not establish that the model reproduces the concentration seen at sizes such as Cus500. See the [R documentation for the Poisson distribution](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/Poisson.html).
 
-当前经验支持范围为100–2000，N>2000不属于已校准范围。来源K是有客户tract的最终rook连通分量；允许相邻seed时，将此分布用于K_seed仍是迁移设定，生成后的K_geo另报。
+The current calibration covers 100–2000 customers. N > 2000 is outside the supported range. In the source data, K counts the final rook-connected components of tracts with customers. Applying this distribution to K_seed when adjacent seeds are allowed is a transfer assumption. Report K_geo after generation separately.
 
-复算：`/private/tmp/evrptw_stage1_remediation_env/bin/python review_continuous_count.py`。
+The original analysis used `/private/tmp/evrptw_stage1_remediation_env/bin/python review_continuous_count.py`.

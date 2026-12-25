@@ -1,32 +1,32 @@
-# Frontier 组内提名能否只用住宅活跃质量？
+# Can expected residential activity alone guide nominations within each group?
 
-两种提议都保留原来的第二步。每组提名一块相邻、可达且未分配的 tract，合并重复提名，再按各提名 tract 的 $W_t$ 抽一块加入。$W_t=\sum_{i\in t}\pi_i$，其中 $\pi_i=1-(1-p)^{u_i}$。在未限定最终客户数的模型里，$W_t$ 是该 tract 预期有订单的住宅地点数。组内均匀提名时，每块合格邻居机会相同。组内按 $W_t$ 提名时，概率为该块质量除以本组整个 frontier 的质量。只有一个组能提名时，第一步直接决定本轮结果。多组时，高质量 tract 可以在两步中都占优，最终概率取决于其他组的实际提名。
+Both proposals keep the original second step. Each group nominates one adjacent, reachable, unassigned tract. After deduplicating the nominations, draw one tract in proportion to $W_t$. Here $W_t=\sum_{i\in t}\pi_i$ and $\pi_i=1-(1-p)^{u_i}$. Before conditioning on the final customer count, $W_t$ is the expected number of residential locations with orders in tract t. Uniform nominations give each eligible neighbor an equal chance. Weighted nominations divide the tract's $W_t$ by the total weight of the group's frontier. If only one group can nominate, its first step determines the outcome. With multiple groups, higher-weight tracts may benefit at both steps. Final probabilities depend on the other nominations.
 
-## 同起点跨日足迹
+## Footprints on different days with the same starting point
 
-沿用现有 217 个不同日期的 Amazon 配对。按站、日型、规模带、推定起点等条件配对，各路线用自己观测足迹的候选地点数作为预算。下表先在每站内平均，再对城内各站等权。重合率是两个 tract 集合的交集大小除以并集大小。
+The analysis reuses 217 Amazon route pairs from different days, matched on station, day type, size band, inferred starting point and other criteria. Each route's budget equals the candidate count in its observed footprint. The table averages within stations first, then weights stations equally within each city. Overlap is the size of the intersection of two tract sets divided by the size of their union.
 
-| 组内提名方法 | Chicago | Los Angeles |
+| Within-group nomination rule | Chicago | Los Angeles |
 |---|---:|---:|
-| 实际跨日记录 | 70.1% | 68.2% |
-| 固定中心最近邻 | 81.5% | 78.1% |
-| 道路时间半衰 15 秒 | 71.9% | 68.8% |
-| 在合格 frontier 中均匀抽 | 28.1% | 28.7% |
-| 在合格 frontier 中按 $W_t$ 抽 | 31.3% | 31.8% |
-| 随机选本组一块可向外扩展的已入选 tract，从其合格邻居中提名离固定组中心最近者 | 58.2% | 61.6% |
+| Observed overlap across days | 70.1% | 68.2% |
+| Nearest neighbor to a fixed center | 81.5% | 78.1% |
+| Road travel time with a 15-second half-life | 71.9% | 68.8% |
+| Uniform draw from the eligible frontier | 28.1% | 28.7% |
+| Draw proportional to $W_t$ from the eligible frontier | 31.3% | 31.8% |
+| Randomly choose a selected tract with room to expand, then nominate its eligible neighbor nearest to the fixed group center | 58.2% | 61.6% |
 
-236 条不同的来源路线中，234 条只有一个推定起点。因此这些配对主要检验组内提名。它们覆盖 80–190 个投递地点。道路时间沿用归档工作日的 tract 代表点成本。15 秒曾用同一批配对挑选。最后一行是本轮额外比较的无新参数方案，若一块已入选 tract 只有一个可扩展邻居，它被抽中后直接提名该邻居。
+Of 236 distinct source routes, 234 had one inferred starting point. The pairs therefore mainly test within-group nominations. They cover 80–190 delivery locations. Road times use the archived weekday costs between representative tract points. The same pairs informed the choice of 15 seconds. The final row tests an additional rule with no new parameters. If a selected tract has only one eligible neighbor, that neighbor is nominated automatically when the tract is drawn.
 
-## 十城固定任务对照
+## Controlled comparison across ten cities
 
-十个开发城 × 五个规模 × 八个归档任务，每任务每规则重复 32 次。各规则固定相同 depot、起点、$N$、候选预算和随机数。Cus100 的 80 个任务中有 73 个单起点。表内跨度为 tract 代表点间最大平面距离，新增 tract 平均质量按实际增加次数计算。全部 64,000 个模拟足迹均容纳所需的 $N$ 个候选地点。回放的最近邻与 15 秒两组复现了此前的全部逐槽指标和逐对重合率。
+The experiment covers ten development cities, five sizes and eight archived tasks per combination, with 32 repetitions per task and rule. All rules use the same depot, starting points, $N$, candidate budget and random numbers. Of the 80 Cus100 tasks, 73 had one starting point. Span is the largest planar distance between tract representative points. The mean weight of added tracts counts each actual addition. All 64,000 simulated footprints contained at least $N$ candidate locations. Replaying the nearest-neighbor and 15-second rules reproduced all prior per-slot metrics and pairwise overlaps.
 
-| Cus100 组内规则 | 平均 tract 数 | 平均跨度（km） | 新增 tract 的平均 $W_t$ |
+| Cus100 nomination rule | Mean tracts | Mean span (km) | Mean $W_t$ of added tracts |
 |---|---:|---:|---:|
-| 最近邻 | 8.56 | 3.82 | 29.88 |
-| 15 秒 | 8.49 | 3.84 | 29.98 |
-| 均匀 | 7.72 | 5.16 | 30.27 |
-| 按 $W_t$ | 6.73 | 4.62 | 36.72 |
-| 随机选可扩展的已入选 tract，再提名其最近邻 | 8.06 | 3.98 | 30.37 |
+| Nearest neighbor | 8.56 | 3.82 | 29.88 |
+| 15 seconds | 8.49 | 3.84 | 29.98 |
+| Uniform | 7.72 | 5.16 | 30.27 |
+| Proportional to $W_t$ | 6.73 | 4.62 | 36.72 |
+| Random expandable tract, then nearest neighbor | 8.06 | 3.98 | 30.37 |
 
-按 $W_t$ 提名确实选入了平均活跃质量更高的 tract，并用较少的 tract 达到近似相同的候选预算。两种纯抽样方案的跨日重合率均低于来源记录。若采用无新增参数的规则，保留固定组中心的道路邻近偏好更符合这批公开路线的跨日重复程度。
+Weighting nominations by $W_t$ selected tracts with higher expected activity on average and met a similar candidate budget with fewer tracts. Both pure sampling rules yielded less overlap across days than the source records. Among rules without new parameters, retaining the road proximity preference to a fixed group center better reflects how often these public routes repeat across days.

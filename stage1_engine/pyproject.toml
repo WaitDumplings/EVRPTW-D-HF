@@ -70,7 +70,7 @@ packages = ["src/evrptw_cle"]
 "scripts" = "evrptw_cle/commands"
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "configs", "tests", "docs", "scripts", "examples", "README.md", "README.zh-CN.md", "NOTICE.md", "pyproject.toml", "requirements-tested.txt"]
+include = ["src", "configs", "tests", "docs", "scripts", "examples", "README.md", "NOTICE.md", "pyproject.toml", "requirements-tested.txt"]
 exclude = ["configs/phase1_sources.template.json", "configs/customer_sources.template.json", "configs/road_extraction_cohort.template.json", "docs/*_ZH.md", "private", "evidence", "outputs", "data"]
 
 [tool.pytest.ini_options]

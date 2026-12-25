@@ -909,7 +909,7 @@ def merge(args):
         shutil.copyfile(PROJECT / "NOTICE.md", stage / "NOTICE.md")
         (stage / "docs").mkdir()
         shutil.copyfile(
-            PROJECT / "docs/SOURCES.zh-CN.md", stage / "docs/SOURCES.zh-CN.md"
+            PROJECT / "docs/SOURCES.md", stage / "docs/SOURCES.md"
         )
         data.to_parquet(stage / "index.parquet", index=False)
         write(

@@ -1,6 +1,6 @@
 # CLE output and Python interface
 
-The building-first CLE schema is `evrptw_building_first_cle_v1`. Construct it with `evrptw-cle stage1 run <config>`; inputs and parameters are documented in the [run guide](stage1/SERVER_IMPLEMENTATION.zh-CN.md).
+The building-first CLE schema is `evrptw_building_first_cle_v1`. Construct it with `evrptw-cle stage1 run <config>`; inputs and parameters are documented in the [run guide](stage1/SERVER_IMPLEMENTATION.md).
 
 Each city is a persistent geographic environment. Its core identity is `(city_slug, location_id)`.
 

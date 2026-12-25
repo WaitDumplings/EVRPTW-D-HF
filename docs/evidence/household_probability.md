@@ -1,59 +1,59 @@
-# 共同 p 与房型双 p：本地分组留出对照
+# One common p or two housing-specific probabilities? A grouped holdout comparison
 
-2026-11-17。全部计算只在本地使用既有 Amazon 解析缓存完成，未运行服务器、未生成订单或新instance，未修改canonical方法/profile。研究结论与部署取舍分开记录。
+On 2026-11-17, the analysis ran locally on cached analytical estimates from the Amazon data. It used no servers, generated no new orders or instances and left the canonical method and profile unchanged. The research findings and deployment choice are recorded separately.
 
-## 结论
+## Findings
 
-**支持采用共同标量 p 的模型架构，现有主对照不支持继续要求house/apartments两个参数。**
+**The main holdouts support a single scalar p. They provide little evidence for requiring separate house and apartment parameters.**
 
-- 已知城市留日：本城单p的heldout W1=.053120，本城双p=.054690；双p−单p=.001570，配对95%区间[-.011081,.008504]，没有稳定的双p收益。
-- 未知城市LOCO：共享单p=.069691，共享双p=.105112；双p−单p=.035421，区间[.001141,.044191]。五个留出城的标量训练都选择p=.03。
-- 留站对照存在不同结果，不能声称双p在所有协议都无益。全九标量网格下，本城双p相对本城单p有收益；限制标量到相同数值集合后，整体区间跨0。BOS等局部结果和部署适用性见下文。
+- Within-city day holdout gave W1 = .053120 for a local scalar and .054690 for two local parameters. The difference (two minus one) was .001570 with a paired 95% interval of [-.011081,.008504]. The two-parameter model showed no consistent advantage.
+- Leave-one-city-out (LOCO) evaluation gave .069691 for a shared scalar and .105112 for a shared pair. The difference was .035421 with interval [.001141,.044191]. All five training folds selected p = .03 for the scalar.
+- Station holdout gave a different result. The two local parameters beat the local scalar on the full nine-value scalar grid. Restricting the scalar to the same candidate values as the pair produced a pooled interval spanning 0. The sections below discuss BOS and other local results and their implications for deployment.
 
-**标量架构的选择与“全部城市是否必须使用同一数值”是两件事。** 已知LA的本地标量校准有跨日与跨站收益。本轮在查看结果并与Claude（本轮实际模型为Opus5.5）审议后，选择有Amazon同城参考时采用本城全训练标量，否则采用合并参考标量.03：正式11城中LA=.05、Chicago=.03，其余九城=.03，全部地点类型包含unknown共用本城同一p。这是结果后的方法决定，不伪称预先固定的混合部署政策已获得独立验证。
+**A single parameter per city still allows different cities to use different values.** In LA, local scalar calibration improved both cross-day and cross-station performance. After reviewing the results and discussing them with Claude (Opus 5.5), the project chose the full-training local scalar where Amazon data cover the same city and the pooled reference .03 elsewhere. Among the 11 release cities, LA uses .05, Chicago uses .03 and the other nine use .03. All location types, including unknown, share the city's p. This hybrid policy was selected after the analysis and has yet to receive independent validation.
 
-## 固定成员、模型与计分
+## Fixed cohort, models and scoring
 
-沿用原p诊断的324个N>=500模型正配额支持站日（AUS25、BOS45、CHI93、LA83、SEA78），固定当日观测tract、住宅unit/use_type、N、mu=1.4、正名额与tract内条件Bernoulli law。18个case的日期成员完全相同。
+The analysis reused the 324 station-days from the original p diagnostic that met N ≥ 500 and supported positive model quotas (AUS 25, BOS 45, CHI 93, LA 83, SEA 78). It fixed the observed tracts for each day, residential unit counts and use_type, N, mu = 1.4, positive quotas and the within-tract conditional Bernoulli (CB) law. All 18 configurations used exactly the same days.
 
-| 模型family | 已测值 | unknown |
+| Model family | Values tested | Unknown use |
 |---|---|---|
-| 全体共同标量p | .003/.005/.01/.02/.03/.05/.06/.08/.1 | 与其他地点同p |
-| 房型双p | p_house、p_apartments分别取.02/.03/.05，共9对 | 固定.03 |
-| 同数值网格敏感性 | 标量仅取.02/.03/.05 | 与其他地点同p |
+| One common scalar p | .003/.005/.01/.02/.03/.05/.06/.08/.1 | Same p as other locations |
+| Two housing-specific parameters | Each of p_house and p_apartments takes .02/.03/.05, giving 9 pairs | Fixed at .03 |
+| Matched-grid sensitivity check | Scalar restricted to .02/.03/.05 | Same p as other locations |
 
-两种主要family不是简单嵌套：标量p=.05也改变unknown地点，双p(.05,.05)仍让unknown=.03。结果是预测模型family的对照，不是房型因果效应检验。
+The two main families are not strictly nested. A scalar p = .05 also changes unknown locations, while the pair (.05,.05) keeps unknown at .03. The comparison evaluates predictive model families. It cannot establish a causal effect of housing type.
 
-训练和测试都先池化CDF，再计算完整Wasserstein-1：来源按有效成功stop bundle数B_j池化，模型按真实CB边际对应的期望入选地点数N_j池化。两侧分别保留B与N权重，不对每日W1取平均。源最大包裹数为113；模型超出该范围的CDF尾部由解析均值保留，而非截断为零。
+Training and testing pool CDFs before computing the full Wasserstein-1 distance (W1). The observed CDF uses the number of valid successful stop bundles B_j as weights. The model CDF uses the expected number of selected locations N_j from the exact CB marginals. Each side keeps its own B or N weights without averaging daily W1 scores. The largest observed bundle contains 113 parcels. The analytical mean accounts for the model's CDF tail beyond this range without truncation.
 
-所有共享规则在训练城内分别池化CDF，最小化训练城市等权平均W1；本城规则仅在该城训练日池化。测试每个fold-city或station cell内池化CDF，先在城市内平均测试cell，再对城市等权平均。各协议都在训练数据内选参数，test bundle分布不参与选参。
+Shared rules pool CDFs separately within each training city and minimize the equally weighted mean W1 across those cities. Local rules pool only the city's training days. Testing pools CDFs within each fold-city or station cell, averages cells within each city and then weights cities equally. All protocols select parameters using training data only. Test bundle distributions remain excluded from selection.
 
-### 三种协议
+### Three protocols
 
-1. **同城留日**：每城按固定SHA-256排序将station-day轮转分到5fold；同日全部路线及记录保持一起。训练排除完整测试日，实际25个fold-city测试cell。
-2. **同城留站**：完整站点留出，其余同城站点拟合本地参数；共享规则在其余全部站点拟合。AUS只有一个站，不能执行本城留站，测试宏平均限定BOS/CHI/LA/SEA四城、16个站点；AUS仍可进入共享规则训练。
-3. **未知城市LOCO**：完整都市圈留出，四城训练选择共享参数，再在第五城池化评分；不虚构该城本地p或Dirichlet预测。
+1. **Within-city day holdout.** Rank station-days within each city by a fixed SHA-256 ordering and distribute them round-robin across 5 folds. Keep all routes and records from a day together. Training excludes the entire test day, yielding 25 fold-city test cells.
+2. **Within-city station holdout.** Hold out a whole station. Fit local parameters on the city's other stations and shared parameters on all remaining stations. AUS has only one station, so the test macro-average covers 16 stations across four cities (BOS, CHI, LA and SEA). AUS can still contribute to training the shared rule.
+3. **Leave one city out (LOCO).** Hold out an entire metro area, choose shared parameters on the other four and pool scores in the fifth. No local p or Dirichlet prediction is assigned to the unseen city.
 
-全体统一规则与每城参数规则分开，不能用本城训练最优值代替LOCO结果。缓存中固定的unit模型、mu、p网格及物理支持集合不重新训练；这是既有模型组件的回顾性分组CV，不是整个住宅模型和所有超参数的全新外部验证。
+Report shared and city-specific rules separately. A city's best local training score cannot stand in for a LOCO result. The cached unit model, mu, p grid and physical support set remain fixed. This retrospective grouped cross-validation covers existing model components. External validation of the entire residential model and all hyperparameters would require a separate study.
 
-## 主留出结果与不确定性
+## Main holdout results and uncertainty
 
-| 协议/参数策略 | 单p W1 | 双p W1 | 双p−单p | 配对95%区间 |
+| Protocol and parameter strategy | One p, W1 | Two p, W1 | Two minus one | Paired 95% interval |
 |---|---:|---:|---:|---:|
-| 同城5fold、本城拟合 | .053120 | .054690 | +.001570 | [-.011081,.008504] |
-| 同城5fold、所有城共享 | .082505 | .081335 | −.001170 | [-.010769,.006932] |
-| 同城留站、本城拟合 | .173770 | .148464 | −.025307 | [-.036433,−.008298] |
-| 同城留站、本城拟合、标量同数值网格 | .157026 | .148464 | −.008562 | [-.018527,.005354] |
-| 同城留站、所有城共享 | .144041 | .153504 | +.009463 | [-.034795,.013380] |
-| 未知城市LOCO、共享 | .069691 | .105112 | +.035421 | [.001141,.044191] |
+| Within-city 5-fold, local fit | .053120 | .054690 | +.001570 | [-.011081,.008504] |
+| Within-city 5-fold, shared fit | .082505 | .081335 | −.001170 | [-.010769,.006932] |
+| Station holdout, local fit | .173770 | .148464 | −.025307 | [-.036433,−.008298] |
+| Station holdout, local fit, matched scalar grid | .157026 | .148464 | −.008562 | [-.018527,.005354] |
+| Station holdout, shared fit | .144041 | .153504 | +.009463 | [-.034795,.013380] |
+| LOCO, shared fit | .069691 | .105112 | +.035421 | [.001141,.044191] |
 
-单p同数值网格对照在主留日与LOCO的点结果与九值标量网格相同；留站对标量极端候选值更敏感，所以单列。
+The matched scalar grid gave the same point estimates as the nine-value grid for day holdout and LOCO. Station holdout was more sensitive to extreme scalar candidates and is shown separately.
 
-每个协议各作1000次配对station-day bootstrap：在固定city/fold、city/station或city层内重采样来源日和模型日的相同计数，并在每个replicate重新用train选择p，再计算test池化W1。没有重新模拟订单或重算CB。区间体现固定fold、现有城市/站点、unit模型、mu与候选grid下的选参及日样本波动，不是新城市总体的预测区间，也不等同于永久固定某个p值后的单独bootstrap。`bootstrap_fraction_below_zero`不是显著性p值。
+Each protocol used 1,000 paired station-day bootstrap replicates. Within each fixed city/fold, city/station or city stratum, observed and model days used the same resampling counts. Each replicate reselected p on training data and then computed pooled test W1. The bootstrap reused the orders and CB calculations. Intervals capture parameter selection and daily sampling variation conditional on the fixed folds, available cities and stations, unit model, mu and candidate grid. They do not predict a population of new cities or describe a separate bootstrap at a permanently fixed p. `bootstrap_fraction_below_zero` reports a descriptive fraction and does not measure statistical significance.
 
-### 城市内留日细节
+### Within-city day holdout
 
-| 城市 | 本城单p heldout | 本城双p heldout | 双p−单p 95%区间 |
+| City | Held-out W1, local scalar | Held-out W1, local pair | 95% interval for pair minus scalar |
 |---|---:|---:|---|
 | AUS | .055611 | .055574 | [-.005366,.041252] |
 | BOS | .057173 | .068392 | [-.026537,.015957] |
@@ -61,19 +61,19 @@
 | LA | .076507 | .069911 | [-.032447,.007241] |
 | SEA | .042367 | .039034 | [-.022787,.018423] |
 
-LA双p有较好的点值，但区间跨0；CHI双p在一个训练fold选到(.02,.02)，导致相应test W1较大。不能只报告CHI全样本内(.05,.03)最优而忽略选参不稳定。
+LA's pair had a better point estimate, but the interval crossed 0. In CHI the pair selected (.02,.02) on one training fold and produced a large test W1. Reporting only the full-sample optimum (.05,.03) for CHI would hide this selection instability.
 
-### 留站冲突必须保留
+### Conflicting evidence from station holdout
 
-本城双p在宽标量网格下比本城单p更好，尤其BOS；但共同标量在某些训练站集合选到.005或.06，对新站过调。用相同数值范围{.02,.03,.05}后，双p整体收益区间跨0；BOS仍有局部跨站改善，但它的留日结果反而更差，不能称为一致的房型效应。LA的双p相比受限标量反而更差（双p−单p=.021292，区间[.010955,.024999]）。
+The local pair outperformed the local scalar on the broad grid, particularly in BOS. On some training station sets the scalar selected .005 or .06 and overfit. On the common grid {.02,.03,.05}, the overall interval for the two-parameter advantage crossed 0. BOS still showed a local cross-station improvement but performed worse on day holdout, so the housing effect was inconsistent. In LA the pair performed worse than the restricted scalar (pair minus scalar = .021292, interval [.010955,.024999]).
 
-因此选择单p主要依据同城留日、未知城LOCO与网格敏感性的一致简化方向，而不是宣称所有站间转移也支持同一数值。
+The decision to simplify to one p draws mainly on the day holdout, LOCO and grid sensitivity results. The station transfer tests give mixed evidence about using a single value everywhere.
 
-## 单p数值与部署选择
+## Scalar values and deployment
 
-全训练成员重新选一个标量时得到：
+Selecting a scalar again on the full training cohort gave the following results.
 
-| 参考城市 | 全体共同p（包含unknown） | 本城训练W1 |
+| Reference city | Common p including unknown locations | Local training W1 |
 |---|---:|---:|
 | AUS | .03 | .020781 |
 | BOS | .03 | .040812 |
@@ -81,37 +81,37 @@ LA双p有较好的点值，但区间跨0；CHI双p在一个训练fold选到(.02,
 | LA | .05 | .076234 |
 | SEA | .03 | .036065 |
 
-这张表是**全训练选参**，不是表中heldout分数。每城同城留日标量5fold均重复选到上述数值。LOCO则五fold全部选择共享p=.03，支持没有本城Amazon校准信息时使用.03作为条件参考默认。
+The table reports **full-training parameter selection**. Held-out scores appear above. All 5 within-city day folds selected the same scalar as full training for their respective cities. All five LOCO folds selected the shared p = .03, supporting it as a conditional reference default where local Amazon calibration is unavailable.
 
-对新的depot，留站证据应当单列考虑。以本城参数策略减共享策略：
+Station holdout provides separate evidence for a new depot. The following differences subtract the shared strategy's score from the local strategy's score.
 
-| 同城留站城市 | 九值标量的差值 | 95%区间 |
+| City in station holdout | Difference on the nine-value scalar grid | 95% interval |
 |---|---:|---|
 | BOS | +.075545 | [.046897,.083187] |
 | CHI | +.043855 | [.023043,.072765] |
 | LA | −.049002 | [−.083987,−.027701] |
 | SEA | +.048519 | [.024331,.051782] |
 
-整体新站偏好共享参数，主要由BOS/CHI/SEA本地选参过调驱动；LA的方向相反。把标量限制为同数值网格后，整体本城−共享差=.012985，区间[.002655,.021307]，但LA仍为−.089153，区间[−.100957,−.068209]。共享规则在全部16个测试站fold中均选.03；受限本地LA在六个站fold中均选.05。
+New stations generally favored shared parameters, mainly because local selection overfit in BOS, CHI and SEA. LA showed the opposite pattern. Restricting the scalar to the matched grid gave an overall local-minus-shared difference of .012985 with interval [.002655,.021307]. LA still had −.089153 with interval [−.100957,−.068209]. The shared rule chose .03 in all 16 station folds. The restricted LA rule chose .05 in all six local station folds.
 
-因此本轮审议了两种部署取舍：
+The review considered two deployment options.
 
-- 全11城统一.03：一个数值、最少城市例外，符合LOCO及整体新站迁移倾向，但应明确它牺牲了LA已有的校准适配收益。
-- 共同标量架构、LA=.05、其他正式城=.03：仍不依赖house/apartment/unknown分类，保留LA在同城新站的适配证据；其校准作用不应宣称为真实家庭购买率。
+- Use .03 in all 11 cities. This minimizes city exceptions and follows LOCO and the overall new-station result, at the cost of LA's observed calibration gain.
+- Use a single scalar within each city, with LA at .05 and the remaining release cities at .03. This avoids relying on house, apartment or unknown classifications and retains the evidence for new stations in LA. The calibrated p cannot be interpreted as an observed household purchase rate.
 
-这不是改变主CV设计。对“只让LA本地适配、其他城共享”的混合部署策略，另在结果出现后作**探索性**代数重汇总，见`deployment_reaggregation.csv`：留站宏差值−.012250，区间[−.020997,−.006925]；同数值网格宏差值−.022288，区间[−.025239,−.017052]。它使用原有bootstrap选参策略的分数，不是新固定p=.03/.05试验，也不作为预设主检验。
+The main cross-validation design remained unchanged. A post hoc **exploratory** reaggregation tested a hybrid with local adaptation only for LA and shared values elsewhere. In `deployment_reaggregation.csv` the station holdout macro difference is −.012250 with interval [−.020997,−.006925]. On the matched grid it is −.022288 with interval [−.025239,−.017052]. This calculation reuses scores from the original bootstrap selection rules. It neither reruns fixed p = .03/.05 trials nor constitutes a prespecified primary test.
 
-**最终讨论选择标量架构并保留LA=.05的同城适配，其他正式城=.03。** 未知城市的.03是五参考城训练CDF-W1等权平均的最优已测共同标量，不是把五个最优p作算术平均，也不从其Dirichlet插值中采样。本目录记录该方法决定与边界，没有修改canonical profile。
+**The final choice was a single scalar per city, with .05 for LA and .03 for all other release cities.** For an unseen city, .03 minimized the equally weighted mean training CDF-W1 across the five reference cities among the scalar candidates. The method neither averages the five optimal p values nor samples from a Dirichlet interpolation. This record documents the choice and its limits. It left the canonical profile unchanged.
 
-## 来源、验证与实际计算量
+## Sources, validation and computation
 
-输入为原分析的 `conditional_selected_unit_histogram.csv`（标量model quota）、tagged `selected_unit_histogram.csv`、原324支持日清单及 `donor_daily_counts.csv`。按原解析订单核构造2997个(u,p)核，形成18×324日CDF及精确均值缓存。
+The original analysis supplied `conditional_selected_unit_histogram.csv` (scalar model quotas), the tagged `selected_unit_histogram.csv`, the list of 324 eligible days and `donor_daily_counts.csv`. The original analytical order model produced 2,997 (u,p) kernels, yielding a cache of 18 × 324 daily CDFs and exact means.
 
-重组的90个“城市×case”全训练W1与原已保存分数最大误差1.95e−13，说明权重、成员、quota和完整尾部口径恢复一致。另一代理独立不调用Comparison类，手算CHI fold0四策略的训练选参与测试池化W1，和结果表最大差9.83e−15。
+Across the 90 city and configuration combinations, reconstructed full-training W1 scores differed from saved scores by at most 1.95e−13. This checks the weights, membership, quotas and full tails. A separate agent independently recomputed parameter selection and pooled test W1 for all four strategies in CHI fold 0 without the Comparison class. The maximum discrepancy from the results table was 9.83e−15.
 
-实际耗时：缓存重组3.55秒；三个协议含每协议1000次bootstrap共2.99秒。未生成订单、没有新的客户抽样或服务器调用；只在已有解析期望上计算。详细包版本、输入SHA-256及脚本SHA-256分别保存在cache与comparison manifests；原始文件未修改。
+Rebuilding the cache took 3.55 seconds. All three protocols, including 1,000 bootstrap replicates per protocol, took 2.99 seconds in total. Calculations used existing analytical expectations without generating orders, drawing customers or contacting servers. The cache and comparison manifests retain package versions and SHA-256 digests for inputs and scripts. The original files were unchanged.
 
-## 复现与文件
+## Reproduction commands and files in the original analysis workspace
 
 ```bash
 python analysis/customer_activation_comparison_20261117/p/build_daily_cdf_cache.py
@@ -119,13 +119,13 @@ python analysis/customer_activation_comparison_20261117/p/compare_p_policies.py 
 python analysis/customer_activation_comparison_20261117/p/reaggregate_deployment.py
 ```
 
-- `cache_manifest.json`、`cache_pooled_score_checks.csv`：输入绑定与90个case复核。
-- `fixed_day_folds.csv`：完整324日与固定fold。
-- `heldout_scores.csv`：各协议、策略、城市分数。
-- `fold_choices_and_scores.csv`：每个heldout cell仅由train选出的case与test分数。
-- `bootstrap_intervals.csv`、`bootstrap_scores.npz`：配对区间与全部replicate分数。
-- `full_cohort_training_choices.csv`：仅供最终训练选参，明确不当作heldout结果。
-- `deployment_reaggregation.csv`：新增部署对比与后验LA混合策略，和主检验分开。
-- `comparison_manifest.json`：计分、分组、bootstrap假设及耗时。
+- `cache_manifest.json` and `cache_pooled_score_checks.csv` bind inputs and verify 90 configurations.
+- `fixed_day_folds.csv` contains the full set of 324 days and their fixed folds.
+- `heldout_scores.csv` gives scores by protocol, strategy and city.
+- `fold_choices_and_scores.csv` gives each held-out cell's training-only choice and test score.
+- `bootstrap_intervals.csv` and `bootstrap_scores.npz` contain paired intervals and all replicate scores.
+- `full_cohort_training_choices.csv` records final training choices only. It contains no held-out performance estimates.
+- `deployment_reaggregation.csv` separates the additional deployment comparison and post hoc LA hybrid from the primary tests.
+- `comparison_manifest.json` records scoring, grouping, bootstrap assumptions and timing.
 
-本检验评价给定观测足迹与现有住宅代理下的订单件数预测，不直接验证新的frontier空间分布、真实家庭日购买率或完整depot-day。它也没有评价旧Dirichlet插值政策，不能把共享双p结果直接称为Dirichlet的反证。
+This analysis evaluates parcel count predictions conditional on observed footprints and the existing residential proxy. It does not directly validate the new frontier's spatial distribution, actual daily household purchase rates or complete depot-days. The earlier Dirichlet interpolation policy was outside the evaluation. The shared two-parameter results therefore provide no direct test of that policy.

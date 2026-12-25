@@ -1,25 +1,25 @@
-# 固定候选倍率与经验分布的补充对照
+# Additional comparison of fixed and empirical candidate multipliers
 
-公开单路线或同站同日已发布路线的并集构成一个参考任务。仅有一条已发布路线时使用一次。N 为成功投递坐标去重后的地点数，M 为这些地点所占 TIGER/Line 2025 tract 内重建的住宅候选地点总数。每个参考任务贡献一个 R=M/N。
+One reference task consists of one public route or the union of all published routes for the same station and day. When only one route is available, count it once. N counts distinct locations with successful deliveries after coordinate deduplication. M counts all reconstructed residential candidate locations in the TIGER/Line 2025 tracts containing those deliveries. Each task contributes one ratio R = M/N.
 
-沿用原对照的支持条件，100≤N≤2000，M≥N，每个占用 tract 至少有一个住宅候选，占用 tract 数不超过 N。同一公开站日的合格任务均分权重 1。共 5,685 个任务，来自 513 个站日。日加权 R 的 P10、中位数、P90 为 18.87、39.58、62.95。40 取自全样本中位数的取整。
+The original eligibility rules require 100 ≤ N ≤ 2000, M ≥ N, at least one residential candidate in every occupied tract and at most N occupied tracts. Eligible tasks within each public station-day share a total weight of 1 equally. The sample contains 5,685 tasks from 513 station-days. With these weights, the 10th, 50th and 90th percentiles of R are 18.87, 39.58 and 62.95. Rounding the full-sample median gives 40.
 
-比较对象为候选预算的预测分布。按同一站日权重汇总折外 log M 的 CRPS，越低越好。固定倍率给出的分布集中在单点，单任务得分为 |ln(M/N)−ln(R固定)|。经验分布与原位置尺度模型复用原折外预测得分。另在每折的训练部分重新计算加权中位数，用于评价只从训练数据估计一个确定倍率的做法。
+Compare predictive distributions for the candidate budget using the continuous ranked probability score (CRPS) for out-of-fold log M with the same station-day weights. Lower scores are better. A fixed multiplier gives a point mass with score $|\ln(M/N)-\ln(R_{\mathrm{fixed}})|$ per task. The empirical distribution and original location-scale model reuse their original out-of-fold scores. Recomputing the weighted median on each training fold also tests a deterministic multiplier estimated only from training data.
 
-| 留出方式 | 固定 40 | 训练折中位数 | 经验 R 分布 | 原位置尺度模型 |
+| Holdout | Fixed 40 | Training-fold median | Empirical distribution of R | Original location-scale model |
 |---|---:|---:|---:|---:|
-| 留一都市圈 | 0.410119 | 0.413967 | 0.313060 | 0.314281 |
-| 留一站点 | 0.410119 | 0.414589 | 0.314316 | 0.314513 |
+| One metro area | 0.410119 | 0.413967 | 0.313060 | 0.314281 |
+| One station | 0.410119 | 0.414589 | 0.314316 | 0.314513 |
 
-留出相应都市圈时，训练折选出的中位数分别为 AUS 40.05、BOS 40.27、CHI 39.06、LA 40.60、SEA 38.28。
+The training medians by held-out metro area were AUS 40.05, BOS 40.27, CHI 39.06, LA 40.60 and SEA 38.28.
 
-固定 40 与训练折中位数是看到原结果后追加的点预测对照。原预定主比较为留都市圈下两个分布模型的得分。这些结果评价已发布路线足迹内的候选地点数。生成实例的实际空间跨度、道路距离和给定 depot 容量后的分布仍需单独评价。
+The fixed value of 40 and the training-fold median were added as point forecasts after reviewing the original results. The prespecified primary comparison was between the two distribution models under metro holdout. These scores measure the number of candidate locations inside published route footprints. Generated spatial extent, road distance and the distribution conditional on depot capacity require separate evaluation.
 
-## 复算
+## Reproduce the comparison
 
-用安装了 NumPy 和 pandas 的 Python 在本目录执行 `python compare_constant_r.py`。来源清单记录了 Amazon 输入、tract 住宅供给以及空间交叉匹配的原始文件 SHA-256。下表绑定本次复算使用的文件。
+The original analysis ran `python compare_constant_r.py` with NumPy and pandas. This repository records the input and output hashes below. Reproduction requires the original analysis files. The source manifest records SHA-256 digests for the Amazon inputs, tract-level residential supply and original spatial crosswalk files. The table below identifies the files used in this calculation.
 
-| 文件 | SHA-256 |
+| File | SHA-256 |
 |---|---|
 | `compare_constant_r.py` | `b9c5e521de1e2a5e984821917501f0a70fec64cccdb692e3c6c011f3d2a769a3` |
 | `reference_manifest.json` | `02e551a3216159cfb9b1f3e17bec28f6ccb67967ba3c069dd9865c1aa1896c00` |

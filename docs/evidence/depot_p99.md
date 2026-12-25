@@ -1,31 +1,33 @@
-完整官方 training 的成功投递 stop 共 893,428 个，覆盖 6,112 条路线、521 个站日和 17 个站点。成功投递指该 stop 至少一件包裹标记为 DELIVERED。每条记录取 Station→Dropoff 的有向通行时间，按 stop 计数。
+# How the depot travel time threshold was chosen
 
-本轮复用已绑定原始矩阵 SHA-256 的逐 stop 时间表，与成功 stop 缓存精确连接。缺失键及无效值均为 0，显式零值为 0。本轮统计基于这些派生表。
+The full official training split contains 893,428 successful delivery stops across 6,112 routes, 521 station-days and 17 stations. A stop is successful if at least one parcel is marked DELIVERED. Each observation is the directed Station → Dropoff travel time for one stop.
 
-| 口径 | P50 | P90 | P95 | P97.5 | P99 | P99.5 | P99.9 | 最大值 |
+The calculation uses the per-stop travel time table tied to the original matrix SHA-256 digest, joined exactly to the successful-stop cache. There were no missing keys, invalid values or explicit zeros. The statistics below use these derived tables.
+
+| Observation | P50 | P90 | P95 | P97.5 | P99 | P99.5 | P99.9 | Maximum |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 成功 stop | 31.142 | 44.885 | 49.555 | 53.237 | 58.120 | 61.107 | 65.246 | 95.853 |
-| 每条路线最远成功 stop | 35.322 | 49.242 | 54.095 | 57.649 | 63.613 | 67.232 | 76.105 | 95.853 |
-| 每站日最远成功 stop | 46.467 | 62.243 | 67.437 | 68.430 | 76.105 | 76.105 | 93.200 | 95.853 |
+| Successful stop | 31.142 | 44.885 | 49.555 | 53.237 | 58.120 | 61.107 | 65.246 | 95.853 |
+| Farthest successful stop per route | 35.322 | 49.242 | 54.095 | 57.649 | 63.613 | 67.232 | 76.105 | 95.853 |
+| Farthest successful stop per station-day | 46.467 | 62.243 | 67.437 | 68.430 | 76.105 | 76.105 | 93.200 | 95.853 |
 
-表中单位为分钟。stop、路线和站日各自等权。GEN-TRAIN 对照为 625,220 个成功 stop、4,244 条路线、358 个站日和 14 个站点，最大值仍为 5,445 秒。
+Times are in minutes. Each row weights its observations equally, whether stops, routes or station-days. The GEN-TRAIN comparison covers 625,220 successful stops, 4,244 routes, 358 station-days and 14 stations. Its maximum remains 5,445 seconds.
 
-| 阈值来源 | 秒 | 超阈 stop | 超阈路线 | 超阈站日 |
+| Threshold source | Seconds | Stops above threshold | Routes above threshold | Station-days above threshold |
 | --- | ---: | ---: | ---: | ---: |
-| full_pair_p99 | 3487.173 | 8935/893428（1.000081%） | 138/6112（2.257853%） | 88/521（16.890595%） |
-| full_route_max_p99 | 3816.778 | 2048/893428（0.229229%） | 62/6112（1.014398%） | 42/521（8.061420%） |
-| full_station_day_max_p99 | 4566.300 | 3/893428（0.000336%） | 2/6112（0.032723%） | 2/521（0.383877%） |
-| old_gen_train_max | 5445.000 | 1/893428（0.000112%） | 1/6112（0.016361%） | 1/521（0.191939%） |
-| full_max | 5751.200 | 0/893428（0.000000%） | 0/6112（0.000000%） | 0/521（0.000000%） |
+| full_pair_p99 | 3487.173 | 8935/893428 (1.000081%) | 138/6112 (2.257853%) | 88/521 (16.890595%) |
+| full_route_max_p99 | 3816.778 | 2048/893428 (0.229229%) | 62/6112 (1.014398%) | 42/521 (8.061420%) |
+| full_station_day_max_p99 | 4566.300 | 3/893428 (0.000336%) | 2/6112 (0.032723%) | 2/521 (0.383877%) |
+| old_gen_train_max | 5445.000 | 1/893428 (0.000112%) | 1/6112 (0.016361%) | 1/521 (0.191939%) |
+| full_max | 5751.200 | 0/893428 (0.000000%) | 0/6112 (0.000000%) | 0/521 (0.000000%) |
 
-超阈严格按大于比较。P99 的线性插值和重复值会影响严格超阈比例。站日最大值等于 4,566.3 秒有 7 天，高于该值有 2 天。
+Exceedance uses a strict greater-than comparison. Linear interpolation of P99 and ties affect the fraction above the threshold. Seven station-days have a maximum of exactly 4,566.3 seconds and two exceed it.
 
-完整 training 最大值来自 DLA7 2018-08-12，路线 `RouteID_6c7f39e4-7a80-4f5d-a713-5049563dbebe` 的 stop `MM`，去程及回程分别为 5751.2／5751.2 秒。该路线 123 个成功 stop 中，其余点最大去程为 2742.8 秒。
+The full training maximum comes from stop `MM` on route `RouteID_6c7f39e4-7a80-4f5d-a713-5049563dbebe` at DLA7 on 2018-08-12. Outbound and return times were both 5751.2 seconds. Among the other stops on that route, which had 123 successful stops in total, the longest outbound time was 2742.8 seconds.
 
-逐站、都市圈和逐站日统计见 station_summary.csv、metro_summary.csv 和 station_day_max_times.csv。来源哈希与当前核对状态见 summary.json。
+The original analysis stores per-station, metro and station-day statistics in `station_summary.csv`, `metro_summary.csv` and `station_day_max_times.csv`. See `summary.json` for source hashes and verification status.
 
-本轮确认采用站日最远成功 stop 时间的 P99=4,566.3 秒（76.105 分钟）作为 tract 选区参考。选中 tract 中的地点可以超过该时间，但仍需满足道路、能量和 split 准入；它不是最终客户的时间硬上界。
+Tract selection uses the 99th percentile of the farthest successful stop per station-day, 4,566.3 seconds (76.105 minutes), as a reference. A location in a selected tract can exceed this time if it meets road, energy and split eligibility rules. The reference imposes no hard time limit on final customers.
 
-严格超过参考值的成功 stop 为 3/893,428=0.0003358%；按站日内坐标去重仍为 3/891563=0.0003365%。涉及 2 条路线、2 个站日。等于门槛的记录保留。
+Strictly above the reference were 3/893,428 = 0.0003358% of successful stops. After deduplicating coordinates within station-days, the fraction was 3/891563 = 0.0003365%. These stops span two routes and two station-days. Observations equal to the threshold are retained.
 
-三条超阈记录见 exceed_station_day_p99_records.csv。后续生成实例另报实际最远客户时间及超参考值数量／比例，不能将上述来源比例直接当成目标实例比例。
+The original analysis records all three exceedances in `exceed_station_day_p99_records.csv`. Report the farthest customer time and number and share of exceedances separately for generated instances. The source rates describe only the reference data.
